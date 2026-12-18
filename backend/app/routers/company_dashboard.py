@@ -14,6 +14,7 @@ from app.schemas.company_dashboard import (
     CompanyDashboardActivityResponse,
     CompanyDashboardProfileStatusResponse,
     CompanyDashboardUpcomingInterviewItem,
+    CompanyDashboardCandidateItem,
 )
 from app.services.company_dashboard_service import CompanyDashboardService
 
@@ -143,4 +144,28 @@ def get_upcoming_interviews(
         success=True,
         message="Upcoming interviews retrieved successfully",
         data=interviews,
+    )
+
+
+@router.get(
+    "/candidates",
+    response_model=ApiResponse[List[CompanyDashboardCandidateItem]],
+    status_code=status.HTTP_200_OK,
+    summary="List all candidate applicants across company job postings",
+)
+def get_dashboard_candidates(
+    target_company_id: Optional[int] = Query(None, description="Admin override company ID"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
+) -> ApiResponse[List[CompanyDashboardCandidateItem]]:
+    """Retrieve applicant pool for company's active and past vacancies."""
+    candidates = dashboard_service.get_candidates(
+        db=db,
+        current_user=current_user,
+        target_company_id=target_company_id,
+    )
+    return ApiResponse[List[CompanyDashboardCandidateItem]](
+        success=True,
+        message="Company candidates retrieved successfully",
+        data=candidates,
     )

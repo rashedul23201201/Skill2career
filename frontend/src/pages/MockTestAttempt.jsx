@@ -9,6 +9,7 @@ import {
   AlertCircle,
   HelpCircle,
   ArrowLeft,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -550,19 +551,19 @@ export const MockTestAttempt = () => {
               <div>
                 <p className="text-xs text-slate-400 font-medium">Your Score</p>
                 <p className="text-lg font-bold text-navy-950 mt-0.5">
-                  {resultData.score} / {resultData.total_marks}
+                  {resultData.score ?? resultData.total_score ?? 0} / {resultData.total_marks || 0}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-slate-400 font-medium">Accuracy</p>
                 <p className="text-lg font-bold text-navy-950 mt-0.5">
-                  {resultData.percentage}%
+                  {resultData.percentage ?? resultData.accuracy ?? 0}%
                 </p>
               </div>
               <div>
                 <p className="text-xs text-slate-400 font-medium">Time Taken</p>
                 <p className="text-lg font-bold text-navy-950 mt-0.5">
-                  {Math.floor(resultData.time_taken_seconds / 60)}m {resultData.time_taken_seconds % 60}s
+                  {Math.floor((resultData.time_taken_seconds || 0) / 60)}m {(resultData.time_taken_seconds || 0) % 60}s
                 </p>
               </div>
             </div>

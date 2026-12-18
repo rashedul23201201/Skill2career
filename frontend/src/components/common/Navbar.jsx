@@ -281,17 +281,17 @@ export const Navbar = () => {
                 <Link
                   to={ROUTES.MESSAGES}
                   className="p-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition relative"
-                  title="Messages & Chat (SKL-16)"
+                  title="Messages & Chat"
                 >
                   <MessageSquare className="w-5 h-5" />
                 </Link>
 
-                {/* App Notification Bell (SKL-17) */}
+                {/* App Notification Bell */}
                 <button
                   type="button"
                   onClick={() => setIsNotificationOpen(true)}
                   className="p-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 transition relative"
-                  title="Notifications (SKL-17)"
+                  title="Notifications"
                   aria-label="View notifications"
                 >
                   <Bell className="w-5 h-5" />
@@ -683,7 +683,7 @@ export const Navbar = () => {
         </div>
       )}
 
-      {/* Global In-App Notifications Drawer (SKL-17) */}
+      {/* Global In-App Notifications Drawer */}
       <NotificationDrawer
         isOpen={isNotificationOpen}
         onClose={() => setIsNotificationOpen(false)}

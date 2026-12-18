@@ -140,6 +140,15 @@ export const companyService = {
     const response = await api.get("/companies/dashboard/upcoming-interviews", { params });
     return response.data;
   },
+
+  /**
+   * Fetch all candidate applicants across company vacancies (SKL-11).
+   */
+  async getDashboardCandidates(targetCompanyId) {
+    const params = targetCompanyId ? { target_company_id: targetCompanyId } : {};
+    const response = await api.get("/companies/dashboard/candidates", { params });
+    return response.data;
+  },
 };
 
 export default companyService;

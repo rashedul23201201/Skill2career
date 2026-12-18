@@ -88,9 +88,7 @@ export const PlatformAnalyticsTab = () => {
             <h2 className="text-xl font-extrabold text-navy-950 font-heading">
               Platform Analytics & Financial Telemetry
             </h2>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">
-              SKL-23
-            </span>
+
           </div>
           <p className="text-xs text-slate-500">
             Real-time monetization revenue, payment gateway distributions, and hiring partner pipelines

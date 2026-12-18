@@ -42,7 +42,8 @@ class JobService:
         if not compensation:
             return s_min, s_max
 
-        cleaned = compensation.replace(",", "").upper()
+        # Strip out durations like '3 Months', '6 Months' so they aren't parsed as salary numbers
+        cleaned = re.sub(r"\b\d+\s*(?:MONTH|YEAR|WK|WEEK|DAY)S?\b", "", compensation.replace(",", ""), flags=re.I).upper()
         # Find numeric parts with optional 'K' e.g., 35K, 50K or raw numbers
         matches = re.findall(r"(\d+(?:\.\d+)?)\s*(K|k)?", cleaned)
         if not matches:

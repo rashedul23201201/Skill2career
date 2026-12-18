@@ -228,7 +228,7 @@ export const UserManagement = () => {
             User Directory & Access Governance
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Audit user accounts, enforce active security locks, and override RBAC authority (SKL-50/SKL-24)
+            Audit user accounts, enforce active security locks, and override RBAC authority
           </p>
         </div>
 

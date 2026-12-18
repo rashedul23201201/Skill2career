@@ -406,7 +406,7 @@ class CompanyDashboardRepository:
                 InterviewRequest.company_id == company_id,
                 InterviewRequest.status.in_([InterviewStatus.SCHEDULED.value, InterviewStatus.PENDING.value]),
             )
-            .order_by(InterviewRequest.scheduled_at.asc().nullslast(), InterviewRequest.created_at.desc())
+            .order_by(InterviewRequest.scheduled_at.is_(None), InterviewRequest.scheduled_at.asc(), InterviewRequest.created_at.desc())
             .limit(limit)
         )
         interviews = list(db.execute(stmt).scalars().all())
@@ -435,3 +435,43 @@ class CompanyDashboardRepository:
                 "notes": inv.notes,
             })
         return items
+
+    @staticmethod
+    def get_company_candidates(db: Session, company_id: int) -> List[Dict[str, Any]]:
+        """Retrieve all candidate applications across all vacancies for company (SKL-11)."""
+        stmt = (
+            select(JobApplication)
+            .join(JobPosting, JobApplication.job_id == JobPosting.id)
+            .options(
+                joinedload(JobApplication.job),
+                joinedload(JobApplication.learner).joinedload(User.learner_profile),
+            )
+            .where(JobPosting.company_id == company_id)
+            .order_by(JobApplication.applied_at.desc())
+        )
+        apps = list(db.execute(stmt).scalars().all())
+        candidates = []
+        for a in apps:
+            cand = a.learner
+            name = f"{cand.first_name} {cand.last_name or ''}".strip() if cand else "Candidate"
+            email = cand.email if cand else ""
+            profile = cand.learner_profile if cand else None
+            phone = getattr(profile, "phone_number", None) if profile else None
+            photo = getattr(profile, "profile_photo_url", None) if profile else None
+            candidates.append({
+                "application_id": a.id,
+                "candidate_id": a.learner_id,
+                "candidate_name": name,
+                "candidate_email": email,
+                "candidate_phone": phone,
+                "profile_photo_url": photo,
+                "job_id": a.job_id,
+                "job_title": a.job.title if a.job else "Job Vacancy",
+                "status": a.status,
+                "screening_score": a.screening_score or 0,
+                "deal_breaker_passed": a.deal_breaker_passed,
+                "resume_url": a.resume_url,
+                "resume_filename": a.resume_filename,
+                "applied_at": a.applied_at,
+            })
+        return candidates

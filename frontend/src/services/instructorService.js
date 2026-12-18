@@ -37,6 +37,14 @@ const instructorService = {
   },
 
   /**
+   * Retrieve all learners enrolled across the instructor's courses.
+   */
+  getEnrolledLearners: async () => {
+    const response = await api.get("/instructors/learners");
+    return response.data;
+  },
+
+  /**
    * Fetch consolidated instructor workspace dashboard telemetry (SKL-59).
    */
   getDashboardSummary: async () => {

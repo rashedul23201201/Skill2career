@@ -160,3 +160,23 @@ class CompanyDashboardUpcomingInterviewItem(BaseModel):
     scheduled_at: Optional[datetime] = None
     status: str = "SCHEDULED"
     notes: Optional[str] = None
+
+
+class CompanyDashboardCandidateItem(BaseModel):
+    """Candidate applicant item for talent pool modal."""
+    application_id: int
+    candidate_id: int
+    candidate_name: str
+    candidate_email: str
+    candidate_phone: Optional[str] = None
+    profile_photo_url: Optional[str] = None
+    job_id: int
+    job_title: str
+    status: str
+    screening_score: int = 0
+    deal_breaker_passed: bool = True
+    resume_url: Optional[str] = None
+    resume_filename: Optional[str] = None
+    applied_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

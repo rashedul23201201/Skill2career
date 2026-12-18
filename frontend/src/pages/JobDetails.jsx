@@ -128,6 +128,27 @@ export const JobDetails = () => {
     }
   };
 
+  const fetchScreeningData = async () => {
+    if (!id) return;
+    try {
+      const [questionsRes, applicantsRes] = await Promise.allSettled([
+        screeningService.getScreeningQuestions(id),
+        screeningService.getApplicants(id, {
+          status: statusFilter === "ALL" ? undefined : statusFilter,
+        }),
+      ]);
+
+      if (questionsRes.status === "fulfilled" && questionsRes.value?.data) {
+        setScreeningQuestions(questionsRes.value.data);
+      }
+      if (applicantsRes.status === "fulfilled" && applicantsRes.value?.data) {
+        setApplicantsData(applicantsRes.value.data);
+      }
+    } catch (err) {
+      console.error("Failed to load screening data:", err);
+    }
+  };
+
   const fetchQuestionsOnly = async () => {
     if (!id) return;
     try {
@@ -1457,7 +1478,7 @@ export const JobDetails = () => {
                 <div className="flex items-start justify-between border-b border-slate-100 pb-4">
                   <div className="space-y-1">
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">
-                      Application Submission · SKL-7
+                      Application Submission
                     </span>
                     <h3 className="text-lg font-bold text-navy-950 font-heading">
                       Apply to {job.title}

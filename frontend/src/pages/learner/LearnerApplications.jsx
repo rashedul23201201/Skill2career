@@ -730,101 +730,152 @@ export const LearnerApplications = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Left Card: Upcoming Session / Interview Details (SKL-9) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-700">
-                  <CalendarDays className="w-4 h-4" />
-                  <span>Upcoming Session</span>
+            {!selectedApp ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 space-y-3 my-auto">
+                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                  <CalendarDays className="w-6 h-6" />
                 </div>
-
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    activeInterview?.status === "SCHEDULED"
-                      ? "bg-blue-50 text-blue-700 border border-blue-200"
-                      : activeInterview?.status === "RESCHEDULE_REQUESTED"
-                      ? "bg-amber-50 text-amber-700 border border-amber-200"
-                      : activeInterview?.status === "COMPLETED"
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-purple-50 text-purple-700 border border-purple-200"
-                  }`}
+                <div>
+                  <h4 className="text-base font-bold text-navy-950 font-heading">
+                    No Interview Scheduled
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">
+                    You haven't submitted any job applications yet. Apply for vacancies to receive interview invitations.
+                  </p>
+                </div>
+                <Link
+                  to={ROUTES.JOBS || "/jobs"}
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-navy-950 text-white font-semibold text-xs hover:bg-navy-900 transition-colors"
                 >
-                  {activeInterview
-                    ? activeInterview.status === "PENDING"
-                      ? "Pending Slot Selection"
-                      : activeInterview.status.replace("_", " ")
-                    : "Scheduled"}
-                </span>
+                  <span>Browse Vacancies</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-
-              <div>
-                <h4 className="text-xl font-extrabold text-navy-950 font-heading">
-                  Interview Details
-                </h4>
-                <p className="text-xs font-semibold text-slate-500 mt-1 leading-snug">
-                  {selectedApp?.job_title || "Junior Software Developer"}
-                  <br />
-                  <span className="text-slate-700">{selectedApp?.company_name || "Brain Station 23"}</span>
-                </p>
+            ) : !activeInterview ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 space-y-3 my-auto">
+                <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                  <CalendarDays className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-navy-950 font-heading">
+                    No Interview Scheduled
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">
+                    No interview has been scheduled yet for {selectedApp.job_title} at {selectedApp.company_name}.
+                  </p>
+                </div>
               </div>
+            ) : (
+              <>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-700">
+                      <CalendarDays className="w-4 h-4" />
+                      <span>Upcoming Session</span>
+                    </div>
 
-              {/* Specs Rows */}
-              <div className="space-y-2.5 text-xs pt-1 divide-y divide-slate-100">
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-slate-500">Interview Type</span>
-                  <span className="font-bold text-navy-950">
-                    {activeInterview?.interview_type || "Company Interview"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-slate-500">Date</span>
-                  <span className="font-bold text-navy-950">
-                    {interviewDateStr}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-slate-500">Time</span>
-                  <span className="font-bold text-navy-950">
-                    {interviewTimeStr}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-slate-500">Mode</span>
-                  <span className="font-bold text-blue-700 flex items-center space-x-1">
-                    <Video className="w-3.5 h-3.5" />
-                    <span>
-                      {activeInterview?.location || activeInterview?.meeting_platform
-                        ? `Online (${activeInterview.meeting_platform || "Google Meet"})`
-                        : "Online (Google Meet)"}
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        activeInterview.status === "SCHEDULED"
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : activeInterview.status === "RESCHEDULE_REQUESTED"
+                          ? "bg-amber-50 text-amber-700 border border-amber-200"
+                          : activeInterview.status === "COMPLETED"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-purple-50 text-purple-700 border border-purple-200"
+                      }`}
+                    >
+                      {activeInterview.status === "PENDING"
+                        ? "Pending Slot Selection"
+                        : activeInterview.status.replace("_", " ")}
                     </span>
-                  </span>
+                  </div>
+
+                  <div>
+                    <h4 className="text-xl font-extrabold text-navy-950 font-heading">
+                      Interview Details
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-500 mt-1 leading-snug">
+                      {selectedApp.job_title}
+                      <br />
+                      <span className="text-slate-700">{selectedApp.company_name}</span>
+                    </p>
+                  </div>
+
+                  {/* Specs Rows */}
+                  <div className="space-y-2.5 text-xs pt-1 divide-y divide-slate-100">
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-slate-500">Interview Type</span>
+                      <span className="font-bold text-navy-950">
+                        {activeInterview.interview_type || "Company Interview"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="text-slate-500">Date</span>
+                      <span className="font-bold text-navy-950">
+                        {interviewDateStr}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="text-slate-500">Time</span>
+                      <span className="font-bold text-navy-950">
+                        {interviewTimeStr}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="text-slate-500">Mode</span>
+                      <span className="font-bold text-blue-700 flex items-center space-x-1">
+                        <Video className="w-3.5 h-3.5" />
+                        <span>
+                          {activeInterview.location || activeInterview.meeting_platform
+                            ? `Online (${activeInterview.meeting_platform || "Google Meet"})`
+                            : "Online (Google Meet)"}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="text-slate-500">Duration</span>
+                      <span className="font-bold text-navy-950">
+                        {activeInterview.duration_minutes || 45} Minutes
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-slate-500">Duration</span>
-                  <span className="font-bold text-navy-950">
-                    {activeInterview?.duration_minutes || 45} Minutes
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Trigger Action */}
-            <button
-              type="button"
-              onClick={() => setIsInterviewModalOpen(true)}
-              className="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-xs flex items-center justify-center space-x-2 transition-colors shadow-2xs"
-            >
-              <span>View Interview Details</span>
-              <Calendar className="w-3.5 h-3.5" />
-            </button>
+                {/* Bottom Trigger Action */}
+                <button
+                  type="button"
+                  onClick={() => setIsInterviewModalOpen(true)}
+                  className="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-xs flex items-center justify-center space-x-2 transition-colors shadow-2xs"
+                >
+                  <span>View Interview Details</span>
+                  <Calendar className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </div>
 
           {/* Right Card: Evaluation Record / Interview Feedback (SKL-10) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between space-y-6">
-            {interviewFeedback && interviewFeedback.total_feedbacks > 0 ? (
+            {!selectedApp ? (
+              <div className="flex flex-col items-center justify-center text-center py-12 space-y-3 my-auto">
+                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-navy-950 font-heading">
+                    No Evaluation Records
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">
+                    Evaluation scorecards, interview ratings, and recruiter feedback will appear here after you complete an interview.
+                  </p>
+                </div>
+              </div>
+            ) : interviewFeedback && interviewFeedback.total_feedbacks > 0 ? (
               <>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">

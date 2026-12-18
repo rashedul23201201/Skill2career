@@ -256,3 +256,53 @@ class InstructorService:
             profile=serialized_profile,
         )
 
+    def get_enrolled_learners(self, db: Session, user: User):
+        """Retrieve learners enrolled in courses taught by this instructor (or all for admin)."""
+        from app.models.course import Course
+        from app.models.enrollment import CourseEnrollment
+        from app.schemas.instructor import InstructorLearnerItem
+        from sqlalchemy import select
+        from sqlalchemy.orm import joinedload
+
+        if user.role == UserRole.ADMIN:
+            stmt = (
+                select(CourseEnrollment)
+                .join(Course, CourseEnrollment.course_id == Course.id)
+                .options(joinedload(CourseEnrollment.user), joinedload(CourseEnrollment.course))
+                .order_by(CourseEnrollment.enrolled_at.desc())
+            )
+        else:
+            stmt = (
+                select(CourseEnrollment)
+                .join(Course, CourseEnrollment.course_id == Course.id)
+                .options(joinedload(CourseEnrollment.user), joinedload(CourseEnrollment.course))
+                .where(Course.instructor_id == user.id)
+                .order_by(CourseEnrollment.enrolled_at.desc())
+            )
+
+        enrollments = db.execute(stmt).scalars().all()
+        learners = []
+        for enr in enrollments:
+            u = enr.user
+            c = enr.course
+            if not u or not c:
+                continue
+            learners.append(
+                InstructorLearnerItem(
+                    enrollment_id=enr.id,
+                    user_id=u.id,
+                    first_name=u.first_name,
+                    last_name=u.last_name,
+                    email=u.email,
+                    profile_photo_url=getattr(u, "profile_photo_url", None),
+                    course_id=c.id,
+                    course_title=c.title,
+                    course_category=c.category,
+                    status=enr.status,
+                    progress_percentage=round(float(enr.progress_percentage or 0.0), 1),
+                    completed_lessons_count=enr.completed_lessons_count or 0,
+                    enrolled_at=enr.enrolled_at,
+                    completed_at=enr.completed_at,
+                )
+            )
+        return learners

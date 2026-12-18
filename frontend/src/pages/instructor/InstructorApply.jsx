@@ -156,7 +156,7 @@ export const InstructorApply = () => {
       <div className="text-center space-y-3">
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
           <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-          <span>SKL-52 Instructor Accreditation Program</span>
+          <span>Instructor Accreditation Program</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-950 font-heading">
           Teach on Skill2Career

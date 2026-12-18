@@ -267,7 +267,7 @@ export const CourseDetails = () => {
             <Link
               to={`/messages?user=${course.instructor_id}`}
               className="w-full py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-slate-700 hover:text-blue-600 font-semibold text-xs transition-all text-center flex items-center justify-center space-x-1.5 shadow-xs"
-              title="Message Instructor for Real-time Guidance (SKL-16)"
+              title="Message Instructor for Real-time Guidance"
             >
               <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
               <span>Chat with Instructor</span>

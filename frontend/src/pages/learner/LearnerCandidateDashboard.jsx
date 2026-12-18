@@ -81,10 +81,10 @@ export const LearnerCandidateDashboard = () => {
 
   // Telemetry metrics (with graceful fallbacks for empty / new accounts)
   const metrics = summary?.metrics;
-  const enrolledCount = metrics?.enrolled_courses ?? 6;
-  const averageProgress = metrics?.course_progress !== undefined ? Math.round(metrics.course_progress) : 72;
-  const mockTestScore = metrics?.mock_test_score !== undefined ? Math.round(metrics.mock_test_score) : 82;
-  const applicationsCount = metrics?.applications_count ?? 8;
+  const enrolledCount = metrics?.enrolled_courses ?? 0;
+  const averageProgress = metrics?.course_progress !== undefined ? Math.round(metrics.course_progress) : 0;
+  const mockTestScore = metrics?.mock_test_score !== undefined ? Math.round(metrics.mock_test_score) : 0;
+  const applicationsCount = metrics?.applications_count ?? 0;
 
   // Active Curriculum
   const activeCurriculum = summary?.active_curriculum;
@@ -364,47 +364,75 @@ export const LearnerCandidateDashboard = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Interview Schedule
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600">
-                {interviewType}
-              </span>
+              {latestInterview ? (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600">
+                  {latestInterview.interview_type || "Technical Interview"}
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500">
+                  None Scheduled
+                </span>
+              )}
             </div>
 
-            <div>
-              <h3 className="text-xl font-extrabold text-navy-950 font-heading">
-                {interviewRole}
-              </h3>
-              <p className="text-sm font-semibold text-slate-600 mt-1">
-                {interviewCompany}
-              </p>
-            </div>
+            {latestInterview ? (
+              <>
+                <div>
+                  <h3 className="text-xl font-extrabold text-navy-950 font-heading">
+                    {latestInterview.job_title}
+                  </h3>
+                  <p className="text-sm font-semibold text-slate-600 mt-1">
+                    {latestInterview.company_name}
+                  </p>
+                </div>
 
-            {/* Time / Room Container */}
-            <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/80 flex items-center space-x-3.5">
-              <div className="w-10 h-10 rounded-xl bg-white border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 shadow-xs">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-navy-950">
-                  {interviewDate}
+                {/* Time / Room Container */}
+                <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100/80 flex items-center space-x-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 shadow-xs">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-navy-950">
+                      {new Date(latestInterview.scheduled_at).toLocaleDateString("en-US", {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {latestInterview.meeting_platform || "Live Coding round via Google Meet"}
+                    </p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="py-5 text-center space-y-2">
+                <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto">
+                  <Calendar className="w-6 h-6" />
+                </div>
+                <h4 className="text-sm font-bold text-navy-950 font-heading">
+                  No Scheduled Interviews
+                </h4>
+                <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                  You have no scheduled interview sessions at this time. Apply for vacancies to receive interview invitations.
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {interviewPlatform}
-                </p>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="pt-2 flex items-center justify-between">
             <div className="flex items-center space-x-1.5 text-xs text-slate-500 font-medium">
               <Video className="w-4 h-4 text-slate-400" />
-              <span>Link active 15m prior</span>
+              <span>{latestInterview ? "Link active 15m prior" : "Online via Google Meet"}</span>
             </div>
 
             <Link
-              to={ROUTES.LEARNER_APPLICATIONS || "/learner/applications"}
+              to={latestInterview ? (ROUTES.LEARNER_APPLICATIONS || "/learner/applications") : (ROUTES.JOBS || "/jobs")}
               className="inline-flex items-center space-x-1 text-xs font-bold text-navy-950 hover:text-blue-600 transition-colors"
             >
-              <span>View Details</span>
+              <span>{latestInterview ? "View Details" : "Browse Vacancies"}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -421,62 +449,98 @@ export const LearnerCandidateDashboard = () => {
 
       {/* Third Row: Mock Test Result & Application Status */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left: DSA Mock Test */}
+        {/* Left: Mock Test Assessment */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h4 className="text-sm font-bold text-navy-950 font-heading">
-                  {latestMockTest?.test_title || "DSA Mock Test"}
-                </h4>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {latestMockTest?.is_passed ? "✓ Passed" : "In Review"}
-                </span>
+          {latestMockTest ? (
+            <div className="flex items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Score: <span className="font-semibold text-navy-900">{latestMockTest?.percentage ?? 82}%</span> · {latestMockTest?.evaluated_at ? `Evaluated ${new Date(latestMockTest.evaluated_at).toLocaleDateString()}` : "Evaluated yesterday"}
-              </p>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="text-sm font-bold text-navy-950 font-heading">
+                    {latestMockTest.test_title}
+                  </h4>
+                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                    latestMockTest.is_passed
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-amber-50 text-amber-700 border border-amber-200"
+                  }`}>
+                    {latestMockTest.is_passed ? "✓ Passed" : "Completed"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Score: <span className="font-semibold text-navy-900">{Math.round(latestMockTest.percentage || 0)}%</span> · Evaluated {new Date(latestMockTest.evaluated_at).toLocaleDateString()}
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center flex-shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-navy-950 font-heading">
+                  No Mock Tests Taken Yet
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Complete technical assessments to evaluate your interview readiness.
+                </p>
+              </div>
+            </div>
+          )}
 
           <Link
             to={ROUTES.MOCK_TESTS || "/mock-tests"}
             className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center space-x-1"
           >
-            <span>View Result</span>
+            <span>{latestMockTest ? "View Result" : "Explore Tests"}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {/* Right: Job Application Status */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h4 className="text-sm font-bold text-navy-950 font-heading">
-                  {latestApplication?.job_title || "Junior Software Developer"}
-                </h4>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
-                  {latestApplication?.status ? latestApplication.status.replace("_", " ").toLowerCase() : "shortlisted"}
-                </span>
+          {latestApplication ? (
+            <div className="flex items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                <Building2 className="w-5 h-5" />
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {latestApplication?.company_name || "Brain Station 23"} · {latestApplication?.applied_at ? `Applied ${new Date(latestApplication.applied_at).toLocaleDateString()}` : "Applied 4 days ago"}
-              </p>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <h4 className="text-sm font-bold text-navy-950 font-heading">
+                    {latestApplication.job_title}
+                  </h4>
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
+                    {(latestApplication.status || "submitted").replace("_", " ").toLowerCase()}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {latestApplication.company_name} · Applied {latestApplication.applied_at ? new Date(latestApplication.applied_at).toLocaleDateString() : "recently"}
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center flex-shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-navy-950 font-heading">
+                  No Job Applications Yet
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Submit applications for verified vacancies to track your recruitment status here.
+                </p>
+              </div>
+            </div>
+          )}
 
           <Link
-            to={ROUTES.LEARNER_APPLICATIONS || "/learner/applications"}
+            to={latestApplication ? (ROUTES.LEARNER_APPLICATIONS || "/learner/applications") : (ROUTES.JOBS || "/jobs")}
             className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center space-x-1"
           >
-            <span>View Application</span>
+            <span>{latestApplication ? "View Application" : "Explore Jobs"}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
