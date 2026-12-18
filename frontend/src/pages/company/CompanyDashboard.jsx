@@ -18,6 +18,10 @@ import {
   Edit3,
   Plus,
   Users,
+  Search,
+  RefreshCw,
+  Mail,
+  Phone,
   Video,
   X,
   ExternalLink,
@@ -49,6 +53,36 @@ export const CompanyDashboard = () => {
 
   const [jobs, setJobs] = useState([]);
   const [recentApplicants, setRecentApplicants] = useState([]);
+
+  // Candidate Talent Pool & Applicants Modal State
+  const [isCandidatesModalOpen, setIsCandidatesModalOpen] = useState(false);
+  const [candidates, setCandidates] = useState([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [candidatesError, setCandidatesError] = useState(null);
+  const [candidateSearchTerm, setCandidateSearchTerm] = useState("");
+  const [selectedJobFilter, setSelectedJobFilter] = useState("ALL");
+  const [selectedStageFilter, setSelectedStageFilter] = useState("ALL");
+
+  const fetchCandidates = async () => {
+    try {
+      setLoadingCandidates(true);
+      setCandidatesError(null);
+      const res = await companyService.getDashboardCandidates();
+      if (res?.data) {
+        setCandidates(res.data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch candidate pool:", err);
+      setCandidatesError("Unable to retrieve candidate applicants. Please try again.");
+    } finally {
+      setLoadingCandidates(false);
+    }
+  };
+
+  const openCandidatesModal = () => {
+    setIsCandidatesModalOpen(true);
+    fetchCandidates();
+  };
   const [selectedApplicant, setSelectedApplicant] = useState(null);
   const [companyInterviews, setCompanyInterviews] = useState([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -424,62 +458,19 @@ export const CompanyDashboard = () => {
     interviews_growth: "+15%",
   };
 
-  // Display items for Active Job Posts (prefer backend vacancies; fallback to UI reference seed)
+  // Display items for Active Job Posts (strictly real data)
   const displayVacancies =
     vacancies.length > 0
       ? vacancies
       : jobs.length > 0
       ? jobs.map((j) => ({
           ...j,
-          stages: { applied: 20, shortlisted: 10, interview_scheduled: 4, offered: 2 },
+          stages: j.stages || { applied: j.applications_count || 0, shortlisted: 0, interview_scheduled: 0, offered: 0 },
         }))
-      : [
-          {
-            id: 1,
-            title: "Junior Software Developer",
-            location: "Dhaka",
-            posting_type: "Full-time",
-            status: "ACTIVE",
-            applications_count: 42,
-            stages: { applied: 24, shortlisted: 12, interview_scheduled: 4, offered: 2 },
-          },
-          {
-            id: 2,
-            title: "Software Engineering Intern",
-            location: "Dhaka",
-            posting_type: "Internship",
-            status: "ACTIVE",
-            applications_count: 31,
-            stages: { applied: 18, shortlisted: 8, interview_scheduled: 3, offered: 2 },
-          },
-        ];
+      : [];
 
-  // Display items for Recent Applications / Activity Feed (prefer backend recentActivity; fallback to UI reference seed)
-  const displayActivity =
-    recentActivity.length > 0
-      ? recentActivity
-      : [
-          {
-            id: "ri-1",
-            candidate_id: 1,
-            candidate_name: "Rashedul Islam",
-            candidate_initials: "TA",
-            job_id: 1,
-            job_title: "Junior Software Developer",
-            description: "Applied for Junior Software Developer",
-            status: "Shortlisted",
-          },
-          {
-            id: "nj-2",
-            candidate_id: 2,
-            candidate_name: "Lam-yea Chowdhury",
-            candidate_initials: "NJ",
-            job_id: 2,
-            job_title: "Software Engineering Intern",
-            description: "Applied for Software Engineering Intern",
-            status: "Applied",
-          },
-        ];
+  // Display items for Recent Applications / Activity Feed (strictly real data)
+  const displayActivity = recentActivity || [];
 
   // Display primary upcoming interview
   const primaryInterview =
@@ -488,6 +479,29 @@ export const CompanyDashboard = () => {
       : companyInterviews.length > 0
       ? companyInterviews[0]
       : null;
+
+  // Filter candidates for talent pool modal
+  const uniqueCandidateJobs = Array.from(
+    new Set((candidates || []).map((c) => c.job_title).filter(Boolean))
+  );
+
+  const filteredCandidates = (candidates || []).filter((cand) => {
+    const term = candidateSearchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !term ||
+      (cand.candidate_name || "").toLowerCase().includes(term) ||
+      (cand.candidate_email || "").toLowerCase().includes(term) ||
+      (cand.job_title || "").toLowerCase().includes(term);
+
+    const matchesJob =
+      selectedJobFilter === "ALL" || cand.job_title === selectedJobFilter;
+
+    const matchesStage =
+      selectedStageFilter === "ALL" ||
+      (cand.status || "").toUpperCase() === selectedStageFilter.toUpperCase();
+
+    return matchesSearch && matchesJob && matchesStage;
+  });
 
   if (loading && !profile && !metrics) {
     return (
@@ -616,7 +630,11 @@ export const CompanyDashboard = () => {
         </div>
 
         {/* Card 2: Applications */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between hover:border-slate-300 transition-all">
+        <div 
+          onClick={openCandidatesModal}
+          className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between hover:border-blue-300 transition-all cursor-pointer group"
+          title="Click to view all candidates"
+        >
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <span className="text-xs font-medium text-slate-500">Applications</span>
@@ -693,7 +711,16 @@ export const CompanyDashboard = () => {
           </div>
 
           <div className="space-y-3">
-            {displayVacancies.slice(0, 3).map((job) => (
+            {displayVacancies.length === 0 ? (
+              <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                <Briefcase className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <h4 className="text-xs font-bold text-navy-950">No active job posts</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Click "+ Post Job" below to publish your first career opportunity.
+                </p>
+              </div>
+            ) : (
+              displayVacancies.slice(0, 3).map((job) => (
               <div
                 key={job.id}
                 className="p-4 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors space-y-2.5"
@@ -712,7 +739,7 @@ export const CompanyDashboard = () => {
                       <span>{job.posting_type || "Full-time"}</span>
                       <span>•</span>
                       <span className="text-blue-600 font-semibold">
-                        {job.applications_count || 42} Applications
+                        {(job.applications_count ?? 0)} Applications
                       </span>
                     </div>
                   </div>
@@ -748,7 +775,8 @@ export const CompanyDashboard = () => {
                   </div>
                 )}
               </div>
-            ))}
+            )))
+            }
           </div>
         </div>
 
@@ -764,7 +792,16 @@ export const CompanyDashboard = () => {
           </div>
 
           <div className="space-y-3">
-            {displayActivity.slice(0, 3).map((candidate) => (
+            {displayActivity.length === 0 ? (
+              <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <h4 className="text-xs font-bold text-navy-950">No applications received yet</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  When candidates apply for your published vacancies, their submissions will appear here.
+                </p>
+              </div>
+            ) : (
+              displayActivity.slice(0, 3).map((candidate) => (
               <div
                 key={candidate.id}
                 className="p-4 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors flex items-center justify-between gap-4"
@@ -819,7 +856,8 @@ export const CompanyDashboard = () => {
                   </button>
                 </div>
               </div>
-            ))}
+            )))
+            }
           </div>
         </div>
       </div>
@@ -835,46 +873,48 @@ export const CompanyDashboard = () => {
           </span>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-              <Video className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-navy-950">
-                {primaryInterview
-                  ? `${primaryInterview.candidate_name} — ${primaryInterview.job_title}`
-                  : "Rashedul Islam — Junior Software Developer"}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {primaryInterview ? (
-                  <>
-                    {primaryInterview.interview_type || "Technical Interview"} •{" "}
+        {primaryInterview ? (
+          <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                <Video className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-navy-950">
+                  {primaryInterview.candidate_name} — {primaryInterview.job_title}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {primaryInterview.interview_type || "Technical Interview"} •{" "}
+                  {primaryInterview.scheduled_at
+                    ? new Date(primaryInterview.scheduled_at).toLocaleDateString()
+                    : "Scheduled"}{" "}
+                  •{" "}
+                  <span className="font-semibold text-blue-600">
                     {primaryInterview.scheduled_at
-                      ? new Date(primaryInterview.scheduled_at).toLocaleDateString()
-                      : "Tomorrow"}{" "}
-                    •{" "}
-                    <span className="font-semibold text-blue-600">
-                      {primaryInterview.scheduled_at
-                        ? new Date(primaryInterview.scheduled_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-                        : "3:00 PM BST"}
-                    </span>
-                  </>
-                ) : (
-                  <>Technical Interview • Tomorrow • <span className="font-semibold text-blue-600">3:00 PM BST</span></>
-                )}
-              </p>
+                      ? new Date(primaryInterview.scheduled_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                      : ""}
+                  </span>
+                </p>
+              </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setIsInterviewsModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-black hover:bg-slate-800 text-white text-xs font-semibold transition-colors self-start sm:self-auto shadow-2xs"
-          >
-            View Details
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setIsInterviewsModalOpen(true)}
+              className="px-4 py-2 rounded-lg bg-black hover:bg-slate-800 text-white text-xs font-semibold transition-colors self-start sm:self-auto shadow-2xs"
+            >
+              View Details
+            </button>
+          </div>
+        ) : (
+          <div className="p-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center">
+            <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <h4 className="text-xs font-bold text-navy-950">No upcoming interviews scheduled</h4>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Shortlist qualified applicants and schedule technical or screening interview sessions to see them here.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Bottom Quick Action Shortcuts matching Company Dashboard.png (SKL-11 AC-5) */}
@@ -887,13 +927,14 @@ export const CompanyDashboard = () => {
           <span>+ Post Job</span>
         </Link>
 
-        <Link
-          to={ROUTES.COMPANY_JOBS || "/company/jobs"}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-950 font-bold text-xs shadow-2xs transition-all"
+        <button
+          type="button"
+          onClick={openCandidatesModal}
+          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-950 font-bold text-xs shadow-2xs transition-all cursor-pointer"
         >
           <Users className="w-4 h-4 text-slate-600" />
           <span>View Candidates</span>
-        </Link>
+        </button>
 
         <button
           type="button"
@@ -904,6 +945,293 @@ export const CompanyDashboard = () => {
           <span>View Interviews</span>
         </button>
       </div>
+
+      {/* Candidate Talent Pool & Applicants Modal */}
+      {isCandidatesModalOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl max-w-5xl w-full p-5 sm:p-7 shadow-2xl relative border border-slate-200 max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-slate-100 flex-shrink-0">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-navy-950 font-heading">
+                    Candidate Talent Pool &amp; Applicants
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Review job seekers who applied to your vacancies, check screening evaluations, and schedule interviews.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCandidatesModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border-b border-slate-100 flex-shrink-0">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={candidateSearchTerm}
+                  onChange={(e) => setCandidateSearchTerm(e.target.value)}
+                  placeholder="Search by candidate name, email, or job title..."
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedJobFilter}
+                  onChange={(e) => setSelectedJobFilter(e.target.value)}
+                  className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="ALL">All Jobs ({candidates.length})</option>
+                  {uniqueCandidateJobs.map((jTitle) => (
+                    <option key={jTitle} value={jTitle}>
+                      {jTitle}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedStageFilter}
+                  onChange={(e) => setSelectedStageFilter(e.target.value)}
+                  className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="ALL">All Stages</option>
+                  <option value="SUBMITTED">Submitted</option>
+                  <option value="UNDER_REVIEW">Under Review</option>
+                  <option value="SHORTLISTED">Shortlisted</option>
+                  <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
+                  <option value="OFFERED">Offered</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={fetchCandidates}
+                  title="Refresh Talent Pool"
+                  className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingCandidates ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body / Candidates Table */}
+            <div className="flex-1 overflow-y-auto py-4">
+              {loadingCandidates ? (
+                <div className="py-16 text-center">
+                  <RefreshCw className="w-8 h-8 text-blue-600 animate-spin mx-auto mb-3" />
+                  <p className="text-sm font-semibold text-navy-950">Loading candidate applications...</p>
+                  <p className="text-xs text-slate-500 mt-1">Fetching candidate submissions across all your vacancies.</p>
+                </div>
+              ) : candidatesError ? (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center justify-between">
+                  <span>{candidatesError}</span>
+                  <button
+                    type="button"
+                    onClick={fetchCandidates}
+                    className="px-2.5 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : filteredCandidates.length === 0 ? (
+                <div className="py-16 text-center">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <Users className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-navy-950 font-heading">
+                    {candidateSearchTerm || selectedJobFilter !== "ALL" || selectedStageFilter !== "ALL"
+                      ? "No matching candidates found"
+                      : "No candidates have applied yet"}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                    {candidateSearchTerm || selectedJobFilter !== "ALL" || selectedStageFilter !== "ALL"
+                      ? "Try adjusting your search query, or clear the job and stage filters."
+                      : "When learners apply for your published vacancies, their credentials, contact details, and screening evaluations will appear here."}
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th className="pb-3 pl-2">Candidate</th>
+                        <th className="pb-3 px-3">Applied Position</th>
+                        <th className="pb-3 px-3">Screening Score</th>
+                        <th className="pb-3 px-3">Stage</th>
+                        <th className="pb-3 px-3">Applied Date</th>
+                        <th className="pb-3 pr-2 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {filteredCandidates.map((cand) => {
+                        const name = cand.candidate_name || "Applicant";
+                        const initials = (name.split(" ").map((n) => n[0]).slice(0, 2).join("")).toUpperCase() || "CA";
+                        const sUpper = (cand.status || "").toUpperCase();
+
+                        return (
+                          <tr key={cand.application_id} className="hover:bg-slate-50/70 transition-colors">
+                            {/* Candidate Info */}
+                            <td className="py-3.5 pl-2">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">
+                                  {cand.profile_photo_url ? (
+                                    <img
+                                      src={cand.profile_photo_url}
+                                      alt={name}
+                                      className="w-full h-full object-cover rounded-full"
+                                    />
+                                  ) : (
+                                    <span>{initials}</span>
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-navy-950 font-heading truncate">
+                                    {name}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 truncate flex items-center space-x-2">
+                                    <span>{cand.candidate_email}</span>
+                                    {cand.candidate_phone && (
+                                      <>
+                                        <span>•</span>
+                                        <span>{cand.candidate_phone}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Job */}
+                            <td className="py-3.5 px-3">
+                              <span className="font-semibold text-slate-800 line-clamp-1">
+                                {cand.job_title}
+                              </span>
+                            </td>
+
+                            {/* Screening Score */}
+                            <td className="py-3.5 px-3">
+                              <div className="flex items-center space-x-2">
+                                <span className="font-bold text-slate-900 text-[11px]">
+                                  {cand.screening_score}%
+                                </span>
+                                {cand.deal_breaker_passed ? (
+                                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-semibold border border-emerald-100">
+                                    Qualified
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded font-semibold border border-rose-100">
+                                    Deal-breaker
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Status Stage */}
+                            <td className="py-3.5 px-3">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                                  sUpper === "SHORTLISTED"
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : sUpper === "OFFERED"
+                                    ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                    : sUpper === "INTERVIEW_SCHEDULED"
+                                    ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                    : sUpper === "REJECTED"
+                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                    : "bg-blue-50 text-blue-700 border border-blue-200"
+                                }`}
+                              >
+                                {cand.status}
+                              </span>
+                            </td>
+
+                            {/* Applied Date */}
+                            <td className="py-3.5 px-3 text-slate-500 text-[11px] whitespace-nowrap">
+                              {cand.applied_at
+                                ? new Date(cand.applied_at).toLocaleDateString("en-US", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  })
+                                : "N/A"}
+                            </td>
+
+                            {/* Actions */}
+                            <td className="py-3.5 pr-2 text-right">
+                              <div className="flex items-center justify-end space-x-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedApplicant({
+                                      id: cand.application_id,
+                                      candidate_name: cand.candidate_name,
+                                      candidate_email: cand.candidate_email,
+                                      job_title: cand.job_title,
+                                      job_id: cand.job_id,
+                                      status: cand.status,
+                                      summary: "Candidate registered with proven project coursework, technical tests, and portfolio submissions.",
+                                    });
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                                >
+                                  Inspect
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedApplicant({
+                                      id: cand.application_id,
+                                      candidate_name: cand.candidate_name,
+                                      candidate_email: cand.candidate_email,
+                                      job_title: cand.job_title,
+                                      job_id: cand.job_id,
+                                      status: cand.status,
+                                    });
+                                    setIsScheduleModalOpen(true);
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap"
+                                >
+                                  Invite
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between flex-shrink-0">
+              <span className="text-xs text-slate-500 font-medium">
+                Showing {filteredCandidates.length} of {candidates.length} candidate{candidates.length === 1 ? "" : "s"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsCandidatesModalOpen(false)}
+                className="px-4 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Profile Modal */}
       {isEditModalOpen && (

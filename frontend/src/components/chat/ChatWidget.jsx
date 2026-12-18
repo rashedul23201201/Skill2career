@@ -134,7 +134,7 @@ export const ChatWidget = () => {
           id="chat-widget-toggle-btn"
           onClick={() => setIsOpen(true)}
           className="relative flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-white/20"
-          title="Open Real-time Chat (SKL-16)"
+          title="Open Real-time Chat"
         >
           <MessageSquare className="w-6 h-6" />
           {totalUnreadCount > 0 && (
@@ -196,9 +196,6 @@ export const ChatWidget = () => {
                 <div>
                   <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
                     Real-time Messages
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 uppercase">
-                      SKL-16
-                    </span>
                   </h3>
                   <div className="flex items-center gap-1 text-[11px] text-slate-400">
                     <span

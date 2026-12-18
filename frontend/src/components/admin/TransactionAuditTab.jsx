@@ -247,7 +247,7 @@ export const TransactionAuditTab = () => {
             <div>
               <h2 className="text-base font-bold text-navy-950 font-heading flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-emerald-600" />
-                <span>Financial Transaction Ledger (SKL-21)</span>
+                <span>Financial Transaction Ledger</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Real-time platform payment records, tax invoices, and idempotent verification hooks.

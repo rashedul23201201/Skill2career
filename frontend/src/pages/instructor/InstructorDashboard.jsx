@@ -8,6 +8,8 @@ import {
   GraduationCap,
   BookOpen,
   Users,
+  Search,
+  MessageSquare,
   Calendar,
   CheckCircle2,
   Clock,
@@ -44,6 +46,35 @@ export const InstructorDashboard = () => {
   });
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Enrolled Learners Roster Modal State
+  const [isLearnersModalOpen, setIsLearnersModalOpen] = useState(false);
+  const [learners, setLearners] = useState([]);
+  const [loadingLearners, setLoadingLearners] = useState(false);
+  const [learnersError, setLearnersError] = useState(null);
+  const [learnerSearchTerm, setLearnerSearchTerm] = useState("");
+  const [selectedCourseFilter, setSelectedCourseFilter] = useState("ALL");
+
+  const fetchLearners = async () => {
+    try {
+      setLoadingLearners(true);
+      setLearnersError(null);
+      const res = await instructorService.getEnrolledLearners();
+      if (res?.data) {
+        setLearners(res.data);
+      }
+    } catch (err) {
+      console.error("Failed to load enrolled learners:", err);
+      setLearnersError("Unable to retrieve enrolled learners. Please check connection.");
+    } finally {
+      setLoadingLearners(false);
+    }
+  };
+
+  const openLearnersModal = () => {
+    setIsLearnersModalOpen(true);
+    fetchLearners();
+  };
 
   const fetchDashboardData = async (isManual = false) => {
     try {
@@ -193,6 +224,29 @@ export const InstructorDashboard = () => {
     );
   }
 
+  // Filter enrolled learners for cohort roster
+  const uniqueCourses = Array.from(
+    new Set((learners || []).map((l) => l.course_title).filter(Boolean))
+  );
+
+  const filteredLearners = (learners || []).filter((learner) => {
+    const term = learnerSearchTerm.trim().toLowerCase();
+    const fullName = `${learner.first_name || ""} ${learner.last_name || ""}`.toLowerCase();
+    const email = (learner.email || "").toLowerCase();
+    const courseTitle = (learner.course_title || "").toLowerCase();
+
+    const matchesSearch =
+      !term ||
+      fullName.includes(term) ||
+      email.includes(term) ||
+      courseTitle.includes(term);
+
+    const matchesCourse =
+      selectedCourseFilter === "ALL" || learner.course_title === selectedCourseFilter;
+
+    return matchesSearch && matchesCourse;
+  });
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Error Alert Banner (AC-5) */}
@@ -295,7 +349,11 @@ export const InstructorDashboard = () => {
         </div>
 
         {/* Metric 2: Total Learners */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex items-center justify-between">
+        <div 
+          onClick={openLearnersModal}
+          className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex items-center justify-between cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group"
+          title="Click to view enrolled learners"
+        >
           <div>
             <span className="text-xs font-semibold text-slate-500">
               Total Learners
@@ -572,17 +630,252 @@ export const InstructorDashboard = () => {
             <FileCheck className="w-3.5 h-3.5" />
             <span>Create Mock Test</span>
           </Link>
-          <Link
-            to={ROUTES.INSTRUCTOR_COURSES || "/instructor/courses"}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-xs"
+          <button
+            type="button"
+            onClick={openLearnersModal}
+            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-xs transition-colors cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             <span>View Learners</span>
-          </Link>
+          </button>
         </div>
       </div>
 
       {/* Edit Profile Modal */}
+
+      {/* Enrolled Learners Roster Modal */}
+      {isLearnersModalOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl relative border border-slate-200 max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-slate-100 flex-shrink-0">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-navy-950 font-heading">
+                    Enrolled Learners &amp; Cohort Roster
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Students enrolled in your courses, their completion progress, and direct contact.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLearnersModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-100 flex-shrink-0">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={learnerSearchTerm}
+                  onChange={(e) => setLearnerSearchTerm(e.target.value)}
+                  placeholder="Search by student name, email, or course..."
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <select
+                  value={selectedCourseFilter}
+                  onChange={(e) => setSelectedCourseFilter(e.target.value)}
+                  className="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="ALL">All Courses ({learners.length})</option>
+                  {uniqueCourses.map((cTitle) => (
+                    <option key={cTitle} value={cTitle}>
+                      {cTitle}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={fetchLearners}
+                  title="Refresh Roster"
+                  className="p-2 border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-600 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingLearners ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body / Roster Table */}
+            <div className="flex-1 overflow-y-auto py-4">
+              {loadingLearners ? (
+                <div className="py-16 text-center">
+                  <RefreshCw className="w-8 h-8 text-blue-600 animate-spin mx-auto mb-3" />
+                  <p className="text-sm font-semibold text-navy-950">Loading learner roster...</p>
+                  <p className="text-xs text-slate-500 mt-1">Retrieving enrolled students across your curriculum.</p>
+                </div>
+              ) : learnersError ? (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center justify-between">
+                  <span>{learnersError}</span>
+                  <button
+                    type="button"
+                    onClick={fetchLearners}
+                    className="px-2.5 py-1 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : filteredLearners.length === 0 ? (
+                <div className="py-16 text-center">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <Users className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-navy-950 font-heading">
+                    {learnerSearchTerm || selectedCourseFilter !== "ALL"
+                      ? "No matching learners found"
+                      : "No learners enrolled yet"}
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    {learnerSearchTerm || selectedCourseFilter !== "ALL"
+                      ? "Try adjusting your search criteria or select another course filter."
+                      : "Students who enroll in your published courses will appear here with real-time progress."}
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <th className="pb-3 pl-2">Learner</th>
+                        <th className="pb-3 px-3">Enrolled Course</th>
+                        <th className="pb-3 px-3">Progress</th>
+                        <th className="pb-3 px-3">Enrolled Date</th>
+                        <th className="pb-3 pr-2 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {filteredLearners.map((lrn) => {
+                        const learnerName = `${lrn.first_name || ""} ${lrn.last_name || ""}`.trim() || "Student";
+                        const initials = `${lrn.first_name?.[0] || ""}${lrn.last_name?.[0] || ""}`.toUpperCase() || "S";
+                        const isDone = lrn.progress_percentage >= 100 || lrn.status === "COMPLETED";
+
+                        return (
+                          <tr key={lrn.enrollment_id} className="hover:bg-slate-50/70 transition-colors">
+                            {/* Learner Info */}
+                            <td className="py-3.5 pl-2">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-9 h-9 rounded-full bg-navy-100 text-navy-800 font-bold flex items-center justify-center text-xs flex-shrink-0">
+                                  {lrn.profile_photo_url ? (
+                                    <img
+                                      src={lrn.profile_photo_url}
+                                      alt={learnerName}
+                                      className="w-full h-full object-cover rounded-full"
+                                    />
+                                  ) : (
+                                    <span>{initials}</span>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className="font-bold text-navy-950 font-heading">
+                                    {learnerName}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">
+                                    {lrn.email}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Course */}
+                            <td className="py-3.5 px-3">
+                              <span className="font-semibold text-slate-800 line-clamp-1">
+                                {lrn.course_title}
+                              </span>
+                              {lrn.course_category && (
+                                <span className="inline-block mt-0.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                  {lrn.course_category}
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Progress */}
+                            <td className="py-3.5 px-3 min-w-[140px]">
+                              <div className="flex items-center justify-between text-[11px] mb-1">
+                                <span className={isDone ? "text-emerald-700 font-bold" : "text-blue-700 font-bold"}>
+                                  {lrn.progress_percentage}%
+                                </span>
+                                {isDone ? (
+                                  <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded">
+                                    Completed
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-slate-400">
+                                    In Progress
+                                  </span>
+                                )}
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-300 ${
+                                    isDone ? "bg-emerald-500" : "bg-blue-600"
+                                  }`}
+                                  style={{ width: `${Math.min(lrn.progress_percentage, 100)}%` }}
+                                />
+                              </div>
+                            </td>
+
+                            {/* Enrolled Date */}
+                            <td className="py-3.5 px-3 text-slate-500 text-[11px] whitespace-nowrap">
+                              {lrn.enrolled_at
+                                ? new Date(lrn.enrolled_at).toLocaleDateString("en-US", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  })
+                                : "N/A"}
+                            </td>
+
+                            {/* Action */}
+                            <td className="py-3.5 pr-2 text-right">
+                              <Link
+                                to="/messages"
+                                onClick={() => setIsLearnersModalOpen(false)}
+                                className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors shadow-2xs"
+                              >
+                                <MessageSquare className="w-3 h-3" />
+                                <span>Message</span>
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between flex-shrink-0">
+              <span className="text-xs text-slate-500 font-medium">
+                Showing {filteredLearners.length} of {learners.length} enrolled learner{learners.length === 1 ? "" : "s"}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsLearnersModalOpen(false)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200">

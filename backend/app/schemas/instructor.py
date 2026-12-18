@@ -68,3 +68,23 @@ class InstructorDashboardStats(BaseModel):
     upcoming_interviews: int = 0
     onboarding_status: str = "PENDING_REVIEW"
     profile: Optional[InstructorProfileResponse] = None
+
+
+class InstructorLearnerItem(BaseModel):
+    """Enrolled learner item for instructor cohort roster view."""
+    enrollment_id: int
+    user_id: int
+    first_name: str
+    last_name: Optional[str] = None
+    email: str
+    profile_photo_url: Optional[str] = None
+    course_id: int
+    course_title: str
+    course_category: Optional[str] = None
+    status: str
+    progress_percentage: float = 0.0
+    completed_lessons_count: int = 0
+    enrolled_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

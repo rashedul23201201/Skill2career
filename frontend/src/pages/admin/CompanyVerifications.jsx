@@ -140,9 +140,6 @@ export const CompanyVerifications = () => {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-950 font-heading">
                   Company Verifications
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                  SKL-2 Module
-                </span>
               </div>
               <p className="text-xs text-slate-500">
                 Audit employer credentials, inspect trade licenses, approve corporate registrations, and unlock job-posting access.

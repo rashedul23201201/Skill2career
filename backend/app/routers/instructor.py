@@ -1,3 +1,4 @@
+from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -10,6 +11,7 @@ from app.schemas.instructor import (
     InstructorProfileUpdateRequest,
     InstructorProfileResponse,
     InstructorDashboardStats,
+    InstructorLearnerItem,
 )
 from app.schemas.dashboard import InstructorDashboardSummaryResponse
 from app.services.instructor_service import InstructorService
@@ -114,3 +116,21 @@ def get_instructor_dashboard_summary(
         data=summary
     )
 
+
+@router.get(
+    "/learners",
+    response_model=ApiResponse[List[InstructorLearnerItem]],
+    status_code=status.HTTP_200_OK,
+    summary="List enrolled learners across instructor courses"
+)
+def get_enrolled_learners(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(UserRole.INSTRUCTOR, UserRole.ADMIN)),
+) -> ApiResponse[List[InstructorLearnerItem]]:
+    """Retrieve all students currently enrolled in courses taught by this instructor."""
+    learners = instructor_service.get_enrolled_learners(db, current_user)
+    return ApiResponse[List[InstructorLearnerItem]](
+        success=True,
+        message="Enrolled learners retrieved successfully",
+        data=learners
+    )

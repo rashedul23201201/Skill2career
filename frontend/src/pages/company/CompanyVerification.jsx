@@ -165,9 +165,6 @@ export const CompanyVerification = () => {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-950 font-heading">
                   Company Verification
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
-                  SKL-2 Pipeline
-                </span>
               </div>
               <p className="text-xs text-slate-500">
                 Official employer verification, trade license compliance, and job publishing authorization.

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -115,11 +116,20 @@ export const NotificationDrawer = ({
         params.is_read = false;
       }
       const res = await notificationService.getNotifications(params);
-      if (res && res.data) {
-        setNotifications(res.data.items || []);
-        if (typeof onUnreadCountChange === "function") {
-          onUnreadCountChange(res.data.unread_count || 0);
-        }
+      const raw = res?.data || res;
+      const items = Array.isArray(raw?.items)
+        ? raw.items
+        : Array.isArray(raw)
+        ? raw
+        : [];
+      setNotifications(items);
+
+      if (typeof onUnreadCountChange === "function") {
+        const unread =
+          raw?.unread_count !== undefined
+            ? raw.unread_count
+            : items.filter((n) => !n.is_read).length;
+        onUnreadCountChange(unread);
       }
     } catch (err) {
       console.error("Failed to load notifications:", err);
@@ -190,8 +200,12 @@ export const NotificationDrawer = ({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true">
+  const content = (
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+    >
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-navy-950/40 backdrop-blur-xs transition-opacity duration-200"
@@ -200,9 +214,8 @@ export const NotificationDrawer = ({
       />
 
       {/* Drawer Container */}
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-slate-200/80 animate-in slide-in-from-right duration-200">
-          
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+        <div className="w-screen max-w-md h-full bg-white shadow-2xl flex flex-col border-l border-slate-200/80 animate-in slide-in-from-right duration-200 pointer-events-auto">
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/70">
             <div className="flex items-center justify-between mb-3">
@@ -227,15 +240,17 @@ export const NotificationDrawer = ({
                   type="button"
                   onClick={fetchNotifications}
                   disabled={loading}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
                   title="Refresh notifications"
                 >
-                  <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                  <RefreshCw
+                    className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+                  />
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
                   aria-label="Close notifications drawer"
                 >
                   <X className="w-5 h-5" />
@@ -249,7 +264,7 @@ export const NotificationDrawer = ({
                 <button
                   type="button"
                   onClick={() => setFilter("ALL")}
-                  className={`px-3 py-1 rounded-md transition ${
+                  className={`px-3 py-1 rounded-md transition cursor-pointer ${
                     filter === "ALL"
                       ? "bg-white text-navy-950 shadow-2xs"
                       : "text-slate-600 hover:text-navy-950"
@@ -260,7 +275,7 @@ export const NotificationDrawer = ({
                 <button
                   type="button"
                   onClick={() => setFilter("UNREAD")}
-                  className={`px-3 py-1 rounded-md transition flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded-md transition flex items-center gap-1.5 cursor-pointer ${
                     filter === "UNREAD"
                       ? "bg-white text-blue-600 shadow-2xs"
                       : "text-slate-600 hover:text-navy-950"
@@ -280,7 +295,7 @@ export const NotificationDrawer = ({
                   type="button"
                   onClick={handleMarkAllAsRead}
                   disabled={markingAll}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline disabled:opacity-50 transition"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline disabled:opacity-50 transition cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>Mark all as read</span>
@@ -290,11 +305,13 @@ export const NotificationDrawer = ({
           </div>
 
           {/* Body: Notifications List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
             {loading && notifications.length === 0 ? (
               <div className="p-8 text-center space-y-3">
                 <div className="w-8 h-8 mx-auto border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs text-slate-500">Loading your notifications...</p>
+                <p className="text-xs text-slate-500">
+                  Loading your notifications...
+                </p>
               </div>
             ) : error ? (
               <div className="p-8 text-center space-y-3">
@@ -303,7 +320,7 @@ export const NotificationDrawer = ({
                 <button
                   type="button"
                   onClick={fetchNotifications}
-                  className="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer"
                 >
                   Try Again
                 </button>
@@ -314,7 +331,9 @@ export const NotificationDrawer = ({
                   <Bell className="w-6 h-6" />
                 </div>
                 <h3 className="text-sm font-bold text-navy-900 font-heading">
-                  {filter === "UNREAD" ? "No unread alerts" : "No notifications yet"}
+                  {filter === "UNREAD"
+                    ? "No unread alerts"
+                    : "No notifications yet"}
                 </h3>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto">
                   {filter === "UNREAD"
@@ -357,7 +376,9 @@ export const NotificationDrawer = ({
 
                       <h4
                         className={`text-xs font-semibold leading-snug mb-1 line-clamp-1 ${
-                          item.is_read ? "text-navy-900" : "text-navy-950 font-bold"
+                          item.is_read
+                            ? "text-navy-900"
+                            : "text-navy-950 font-bold"
                         }`}
                       >
                         {item.title}
@@ -381,7 +402,7 @@ export const NotificationDrawer = ({
                           <button
                             type="button"
                             onClick={(e) => handleMarkAsRead(e, item)}
-                            className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-100/60 transition text-[11px] inline-flex items-center gap-1"
+                            className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-100/60 transition text-[11px] inline-flex items-center gap-1 cursor-pointer"
                             title="Mark as read"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -404,13 +425,17 @@ export const NotificationDrawer = ({
           {/* Footer Info */}
           <div className="p-3 bg-slate-50 border-t border-slate-200/80 text-center">
             <p className="text-[11px] text-slate-400">
-              Skill2Career Real-time Event Notification Hub &bull; SKL-17
+              Skill2Career Real-time Event Notification Hub
             </p>
           </div>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
 };
 
 export default NotificationDrawer;

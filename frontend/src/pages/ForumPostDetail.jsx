@@ -547,7 +547,10 @@ export const ForumPostDetail = () => {
 
               <span className="inline-flex items-center gap-1.5 text-slate-500">
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>{post.replies_count} Replies</span>
+                <span>
+                  {(post.comments ? post.comments.length : (post.replies_count || 0))}{" "}
+                  {(post.comments ? post.comments.length : (post.replies_count || 0)) === 1 ? "Reply" : "Replies"}
+                </span>
               </span>
             </div>
 

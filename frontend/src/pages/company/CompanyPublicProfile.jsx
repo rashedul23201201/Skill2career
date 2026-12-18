@@ -339,7 +339,7 @@ export const CompanyPublicProfile = () => {
                 </div>
                 <div className="space-y-1">
                   <h5 className="text-xs font-bold text-navy-950 uppercase tracking-wider">
-                    Sprint 3 Placement Active
+                    Placement Active
                   </h5>
                   <p className="text-xs text-slate-500 leading-relaxed">
                     No active job vacancies open right now. Follow this company to receive instant notifications when new technical roles are posted.

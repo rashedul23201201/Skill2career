@@ -14,6 +14,7 @@ from app.schemas.company_dashboard import (
     CandidateActivityEvent,
     CompanyDashboardProfileStatusResponse,
     CompanyDashboardUpcomingInterviewItem,
+    CompanyDashboardCandidateItem,
     DashboardStageBreakdown,
     VacancyStageCounts,
 )
@@ -162,3 +163,14 @@ class CompanyDashboardService:
         company_id = self._resolve_company_id(current_user, target_company_id)
         raw_interviews = self.repo.get_upcoming_interviews(db=db, company_id=company_id, limit=limit)
         return [CompanyDashboardUpcomingInterviewItem(**item) for item in raw_interviews]
+
+    def get_candidates(
+        self,
+        db: Session,
+        current_user: User,
+        target_company_id: Optional[int] = None,
+    ) -> List[CompanyDashboardCandidateItem]:
+        """Retrieve all candidate applicants across company's vacancies (SKL-11)."""
+        company_id = self._resolve_company_id(current_user, target_company_id)
+        raw_candidates = self.repo.get_company_candidates(db=db, company_id=company_id)
+        return [CompanyDashboardCandidateItem(**c) for c in raw_candidates]

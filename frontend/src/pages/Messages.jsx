@@ -137,24 +137,10 @@ export const Messages = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
-            Real-time Communication (SKL-16)
+            Real-time Communication
           </span>
-          <h1 className="text-3xl font-extrabold text-navy-950 font-heading tracking-tight mt-1 flex items-center gap-3">
+          <h1 className="text-3xl font-extrabold text-navy-950 font-heading tracking-tight mt-1">
             Messages & Academic Guidance
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                isWsConnected
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-amber-50 text-amber-700 border border-amber-200"
-              }`}
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isWsConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
-                }`}
-              />
-              {isWsConnected ? "WebSocket Connected" : "Connecting..."}
-            </span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Direct duplex communication connecting learners with verified instructors.

@@ -170,12 +170,20 @@ class JobRepository:
                 )
             )
 
-        # SKL-5 AC-3: Dynamic Sorting
+        # SKL-5 AC-3: Dynamic Sorting (MySQL compliant NULLS LAST emulation)
         sort_mode = (sort_by or "recent").lower().strip()
         if sort_mode == "salary_high":
-            statement = statement.order_by(JobPosting.salary_max.desc().nullslast(), JobPosting.id.desc())
+            statement = statement.order_by(
+                JobPosting.salary_max.is_(None),
+                JobPosting.salary_max.desc(),
+                JobPosting.id.desc(),
+            )
         elif sort_mode == "deadline":
-            statement = statement.order_by(JobPosting.deadline.asc().nullslast(), JobPosting.id.desc())
+            statement = statement.order_by(
+                JobPosting.deadline.is_(None),
+                JobPosting.deadline.asc(),
+                JobPosting.id.desc(),
+            )
         else:  # "recent" or default
             statement = statement.order_by(JobPosting.created_at.desc(), JobPosting.id.desc())
 

@@ -323,7 +323,7 @@ export const ContentModerationTab = () => {
                 Content Moderation Queue & Governance
               </h2>
               <p className="text-xs text-slate-500">
-                Review syllabus quality, inspect question sets, and approve or restrict submissions (SKL-25)
+                Review syllabus quality, inspect question sets, and approve or restrict submissions
               </p>
             </div>
 

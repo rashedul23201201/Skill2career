@@ -253,7 +253,7 @@ export const AdminDashboard = () => {
           }`}
         >
           <ShieldAlert className="w-4 h-4 text-amber-600" />
-          <span>Content Moderation (SKL-25)</span>
+          <span>Content Moderation</span>
           {moderationStats?.total_pending > 0 && (
             <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 animate-pulse">
               {moderationStats.total_pending}
@@ -274,7 +274,7 @@ export const AdminDashboard = () => {
           }`}
         >
           <CreditCard className="w-4 h-4 text-emerald-600" />
-          <span>Transaction Audit (SKL-21)</span>
+          <span>Transaction Audit</span>
         </button>
 
         <button
@@ -290,7 +290,7 @@ export const AdminDashboard = () => {
           }`}
         >
           <BarChart3 className="w-4 h-4 text-blue-600" />
-          <span>Platform Analytics (SKL-23)</span>
+          <span>Platform Analytics</span>
         </button>
       </div>
 
@@ -548,7 +548,7 @@ export const AdminDashboard = () => {
                   <BookOpen className="w-5 h-5" />
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">
-                  Sprint 2
+                  Active
                 </span>
               </div>
               <h3 className="text-base font-bold text-navy-900 font-heading">
@@ -581,7 +581,7 @@ export const AdminDashboard = () => {
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
-                  Sprint 3
+                  Active
                 </span>
               </div>
               <h3 className="text-base font-bold text-navy-900 font-heading">
@@ -610,7 +610,7 @@ export const AdminDashboard = () => {
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
-                  Sprint 4
+                  Active
                 </span>
               </div>
               <h3 className="text-base font-bold text-navy-900 font-heading">
@@ -639,7 +639,7 @@ export const AdminDashboard = () => {
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                  Active (SKL-20)
+                  Active
                 </span>
               </div>
               <h3 className="text-base font-bold text-navy-900 font-heading">
@@ -686,7 +686,7 @@ export const AdminDashboard = () => {
             </div>
             <div>
               <h2 className="text-lg font-bold text-navy-950 font-heading">
-                Pending Instructor Accreditations (SKL-52)
+                Pending Instructor Accreditations
               </h2>
               <p className="text-xs text-slate-500">
                 Audit credentials, teaching domains, and sample lectures awaiting administrative sign-off
